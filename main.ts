@@ -1,34 +1,34 @@
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 
+import { count, label, preview } from "./log.ts";
 import { entry } from "./sentence.ts";
 
-export function validateSentence(text: string): string {
-  if (text.length < 1 || text.length > 199) {
-    throw new RangeError(
-      `entry must be 1-199 characters, got ${text.length}`,
-    );
+const LIMIT = 199;
+
+export function assertEntry(text: string): void {
+  if (text !== text.trimEnd()) {
+    throw new Error("entry must not end with whitespace");
   }
+  if (text.length < 1 || text.length > LIMIT) {
+    throw new RangeError(`entry must be 1-${LIMIT} characters, got ${text.length}`);
+  }
+}
+
+export function validateEntry(text: string): string {
+  assertEntry(text);
   return text;
 }
 
-async function main(): Promise<void> {
-  const outPath = process.env.MAKEFUN_OUTPUT ?? "/output/entry.txt";
-  const text = validateSentence(entry);
+function main(): void {
+  const outputPath = process.env.MAKEFUN_OUTPUT ?? "/output/entry.txt";
+  const text = validateEntry(entry);
 
-  await mkdir(dirname(outPath), { recursive: true });
-  await writeFile(outPath, `${text}\n`, "utf8");
+  mkdirSync(dirname(outputPath), { recursive: true });
+  writeFileSync(outputPath, `${text}\n`, "utf8");
 
-  console.log(text.length);
+  console.log(text);
+  console.log(`length: ${text.length}`);
 }
 
-const invokedDirectly =
-  process.argv[1] !== undefined &&
-  resolve(process.argv[1]) === import.meta.filename;
-
-if (invokedDirectly) {
-  main().catch((error: unknown) => {
-    console.error(error instanceof Error ? error.message : String(error));
-    process.exit(1);
-  });
-}
+main();
